@@ -1,123 +1,62 @@
-# Stock Analyzer v4 (final, before platform connection) — محلل الأسهم والعملات الرقمية
+# Stock Analyzer
 
-أداة تعليمية بـ Python لتحليل الأسهم والعملات الرقمية، واختبار الاستراتيجيات على بيانات تاريخية،
-و**اختبار نفسها على بيانات ما شافتها (walk-forward)**.
-**للتعلم فقط — مو نصيحة مالية، وما تسوي أي تداول حقيقي.**
+A learning project in Python that tests trading strategies on stocks and crypto, and checks whether a good result is real or just luck. It uses paper money only.
 
-## التداول التجريبي اليومي (فلوس وهمية)
-**دبل كليك على `trade.command`** مرة في اليوم (بعد إغلاق السوق الأمريكي أفضل):
-1. يحلل كل الأصول في `config.json`.
-2. يطبق **القاعدة الصارمة**: بس الاستراتيجيات اللي نجحت على البيانات اللي ما شافتها تصوّت
-   (Sharpe ≥ 0.3، استقرار ≥ 50%، اختبار الحظ ≥ 70%، 3 صفقات على الأقل). ما في ولا وحدة؟ → كاش.
-3. يطلع **خطة اليوم**: شراء / بيع / زيادة / تخفيف / انتظار، الوزن من الحساب، ووقف الخسارة.
-4. ينفذها في **الحساب التجريبي** (`paper_account/`) ويسجل كل صفقة في `trades.csv` وكل تشغيل في `logs/`.
+## Why I built it
+
+A strategy can look great on past prices because its settings were tuned to fit them. So this tool tunes each strategy on two years of prices, then trades the next six months, which it has not seen. It moves forward and repeats. Only the unseen results count.
+
+## What it does
+
+- Downloads prices from Yahoo Finance, with backup sources
+- Tests classic strategies, such as moving averages, MACD, RSI, Bollinger and Donchian breakouts
+- Compares each strategy with the same trades on random dates, to measure luck
+- Trains a small machine learning model on past data only
+- Makes an interactive HTML report with charts and signals
+- Runs a daily paper account that stays in cash when no strategy passes the rules
+- Shows recent insider trades from official SEC filings
+
+## Run it
+
+You need Python 3.
 
 ```bash
-./.venv/bin/python trade.py            # الخطة بس، بدون تنفيذ
-./.venv/bin/python trade.py --execute  # تنفيذ في الحساب التجريبي
-./.venv/bin/python trade.py --status   # حالة الحساب
-./.venv/bin/python trade.py --reset    # تصفير الحساب
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py AAPL MSFT
 ```
-**الإعدادات** كلها في `config.json` (الأسهم، حجم الصفقة، الشروط، رأس المال) بدون ما تلمس الكود.
 
-**الربط بمنصة حقيقية لاحقاً:** ملف واحد جديد في `stock_analyzer/brokers/` يطبّق نفس واجهة `Broker`،
-وتغيير `"broker"` في `config.json`. لا تسويه قبل أسابيع من التداول التجريبي الناجح.
+The report opens in your browser. More examples:
 
-## التحليل الكامل (أسهل طريقة)
-1. افتح مجلد `Stock_Analyzer` على الـ Desktop.
-2. **دبل كليك على `run.command`**.
-   - أول مرة بياخذ دقيقة يثبّت المكتبات.
-   - بعدها يحمّل أسعار حقيقية من Yahoo Finance، يحلل، ويفتح التقرير في المتصفح.
-
-إذا macOS رفض يفتحه: كليك يمين ← Open ← Open.
-
-## من الـ Terminal
 ```bash
-cd ~/Desktop/Stock_Analyzer
-./run.command AAPL MSFT NVDA          # أسهم تختارها
-./run.command TSLA --period 5y        # تاريخ أطول (1y 2y 3y 5y 10y)
-./run.command AAPL --capital 5000     # رأس مال مختلف
-./run.command AAPL --offline          # بدون إنترنت (بيانات تجريبية)
-./run.command --preset crypto         # BTC ETH SOL BNB XRP
-./run.command --preset gulf           # أرامكو، الراجحي، سابك، STC
-./run.command BTC-USD --period max    # كل التاريخ المتوفر
-./run.command AAPL --quick            # بدون walk-forward (أسرع)
-./run.command AAPL --objective Calmar # يحسّن على العائد/الهبوط بدل Sharpe
-./run.command --preset crypto --sizing vol   # حجم الصفقة حسب التذبذب (هدف 20% سنوياً)
-./run.command BTC-USD --short                # استراتيجيات الاتجاه تبيع على المكشوف بدل الخروج
-./run.command AAPL --no-ml                   # بدون نموذج الذكاء الاصطناعي (أسرع)
+python main.py --preset crypto      # Bitcoin, Ethereum and others
+python main.py AAPL --offline       # no internet
+python trade.py                     # today's plan, nothing is traded
+python trade.py --execute           # apply the plan to the paper account
 ```
 
-### اختبار النظام لنفسه
+On a Mac you can double-click `run.command` or `trade.command` instead.
+
+## How it checks itself
+
 ```bash
-./.venv/bin/python validate.py
-```
-يشغّل كل الاستراتيجيات على 15 سلسلة أسعار **عشوائية بالكامل**. لو النظام صادق: نتائج التدريب
-بتطلع حلوة (لأن المحسّن دايماً يلقى شي يناسب الماضي) ونتائج البيانات الجديدة حول الصفر.
-لو طلعت نتائج البيانات الجديدة قوية على بيانات عشوائية، معناها في تسريب من المستقبل.
-
-## إيش يسوي
-- **البيانات:** Yahoo Finance عبر `yfinance` مع حفظ مؤقت في `data_cache/` (12 ساعة).
-  بدون إنترنت يستخدم بيانات تجريبية (synthetic) ويكتب تحذير واضح في التقرير.
-- **العملات الرقمية:** أي رمز مثل `BTC-USD`. الحسابات السنوية تتعدل تلقائياً (365 يوم للكريبتو، 252 للأسهم).
-- **المؤشرات:** SMA، EMA، RSI، MACD، Bollinger، ATR، Stochastic، Williams %R، CCI، ADX/+DI/-DI، OBV.
-- **القنوات:** Donchian و Keltner (تظهر في الشارت بالضغط عليها في الشرح).
-- **10 استراتيجيات:** تقاطع SMA/EMA، MACD، اختراق Donchian (أسلوب Turtle)، اختراق Keltner، ADX،
-  RSI ارتداد، Bollinger ارتداد، Stochastic، و Confluence (يجمع اتجاه + زخم + RSI مع وقف خسارة).
-- **وقف خسارة متحرك بالـ ATR** لأي استراتيجية (`stop`).
-- **Walk-forward:** يحسّن الإعدادات على سنتين، يتداول 6 شهور ما شافها، ويتحرك للأمام ويكرر.
-  النتيجة الصادقة هي **Unseen Sharpe**، مو نتيجة التدريب.
-- **اختبار الحظ (Luck test):** يقارن صفقات الاستراتيجية بنفس الصفقات في تواريخ عشوائية.
-- **نموذج ذكاء اصطناعي:** Logistic Regression على 11 مؤشر، يتدرب كل 3 شهور على الماضي فقط ويتوقع للأمام.
-- **حجم الصفقة حسب المخاطرة** (`--sizing vol`) و**البيع على المكشوف** (`--short`).
-- **وضع المحفظة:** كل الأصول مع بعض، أوزان حسب التذبذب (Risk parity) + مصفوفة الارتباط.
-- **مصادر احتياطية:** Binance للكريبتو و Stooq للأسهم لو Yahoo ما اشتغل.
-- **فحص جودة البيانات:** فجوات، قفزات غريبة، أسعار متوقفة، بيانات قديمة.
-- **التقرير يشتغل بدون إنترنت** (مكتبة الرسوم مدمجة داخله).
-- **نشاط المطلعين (SEC Form 4):** للأسهم الأمريكية، آخر 90 يوم: مشتريات المدراء من السوق، الشراء الجماعي،
-  والمبيعات. يستبعد تخصيصات الاكتتاب وخطط 10b5-1 والتحويلات الداخلية، وكل صفقة معها رابط الإفصاح الرسمي.
-  ضع إيميلك في `"sec_contact"` داخل `config.json` (شرط من SEC لأي برنامج يسحب بياناتها).
-  معلومة إضافية للسياق، **مو إشارة مختبرة** على الماضي.
-- **الاختبار (Backtest):** بدون look-ahead (الإشارة تنفّذ اليوم التالي)، رسوم 0.1% لكل صفقة،
-  ومقاييس: العائد، CAGR، Sharpe، Sortino، أقصى هبوط، نسبة الربح، عدد الصفقات.
-- **التقرير:** صفحة HTML تفاعلية في `reports/` فيها شموع، مؤشرات، إشارات شراء/بيع، ونمو 10,000$.
-
-## هيكل المشروع
-```
-main.py                  واجهة الأوامر
-run.command              تشغيل بدبل كليك على الماك
-stock_analyzer/
-  data.py                تحميل البيانات + الكاش + بيانات تجريبية
-  indicators.py          المؤشرات الفنية
-  strategies.py          الاستراتيجيات
-  backtest.py            محرك الاختبار والمقاييس
-  optimize.py            تحسين الإعدادات + walk-forward + اختبار الحظ
-  ml.py                  نموذج الذكاء الاصطناعي
-  risk.py                حجم الصفقة + البيع على المكشوف
-  portfolio.py           وضع المحفظة
-  sources.py             مصادر بيانات احتياطية + فحص الجودة
-  insider.py             صفقات المطلعين من SEC EDGAR
-  signals.py             خطة اليوم + القاعدة الصارمة + توزيع الأوزان
-  runner.py              التنفيذ اليومي + وقف الخسارة + السجل
-  brokers/               الحساب التجريبي (وبعدين المنصات الحقيقية)
-trade.py / trade.command التشغيل اليومي
-config.json              الإعدادات
-  analysis.py            ملخص الوضع الفني
-  report.py              تقرير HTML
-validate.py              اختبار النظام على بيانات عشوائية
-tests/                   117 اختبار (pytest)
+python validate.py                  # run every strategy on random prices
+python -m pytest                    # 117 tests
 ```
 
-## الاختبارات
-```bash
-./.venv/bin/python -m pytest -q
-```
+Random prices have no pattern to find. If a strategy still shows strong unseen results on them, the tool has a mistake.
 
-## أفكار للتطوير بعدين
-- استراتيجيات جديدة: أضف دالة في `strategies.py` وسجّلها في `STRATEGIES`.
-- تداول ورقي (paper trading) يومي على Binance testnet.
-- بيانات أدق (ساعة/4 ساعات) للكريبتو.
+## Folders
 
----
-**English:** Educational stock analysis & backtesting toolkit. Double-click `run.command` on macOS,
-or run `python3 main.py AAPL MSFT`. Not financial advice; no live trading.
+| Path | What is inside |
+|---|---|
+| `stock_analyzer/` | Data, indicators, strategies, backtests and reports |
+| `stock_analyzer/brokers/` | The paper account |
+| `MT5/` | A separate MetaTrader 5 experiment |
+| `tests/` | Tests |
+| `config.json` | Assets, rules and starting cash |
+
+Full guide in Arabic: [docs/guide-ar.md](docs/guide-ar.md)
+
+Not financial advice. It does not place real orders.
