@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.replay/
+data_cache/
+logs/
+reports/
+paper_account/
+MT5/data/
+*.pkl
+.env
+.DS_Store
