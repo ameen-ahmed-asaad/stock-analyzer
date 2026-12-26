@@ -1,4 +1,4 @@
-"""Downloads Gold and Dow Jones history so Claude can tune the EA in Python before MetaTrader."""
+"""Downloads Gold and Dow Jones history to tune the EA in Python before MetaTrader."""
 import os, warnings
 warnings.filterwarnings("ignore")
 import yfinance as yf
@@ -18,4 +18,4 @@ for sym, name in jobs:
             print(f"{name} {interval}: {len(df)} rows  {df.index[0]} -> {df.index[-1]}")
         except Exception as e:
             print(f"{name} {interval}: failed {e}")
-print("DONE - tell Claude 'خلص'")
+print("DONE")
